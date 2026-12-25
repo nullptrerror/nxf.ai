@@ -46,7 +46,7 @@ axe finds only a part of the possible problems. If something on the site does no
 Cloudflare Pages builds each commit on `main` with `npm run build` and serves `dist/`. Three settings of the domain change pages on their way out, and tests on your own computer do not show that:
 
 - **Email Address Obfuscation** takes `pave-core@v1.2.3` for an email address. The [layout](src/layout.mjs) switches it off for the content with a comment.
-- **JavaScript detections** adds a script that the policy blocks, so it never runs, but the console shows an error for it. The dashboard of the free plan has no switch for this, even with Bot fight mode off.
+- **JavaScript detections** adds a script that the policy blocks, which shows as an error in the console. It is off, and so is Bot fight mode, which comes with it. The dashboard of the free plan has no switch for it, but the API has: `enable_js` in the zone's `bot_management`.
 - **Bot Preference Sync** puts its own rules above those in `robots.txt`. It is off.
 
 ## Licence
