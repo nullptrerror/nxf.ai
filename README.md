@@ -41,6 +41,14 @@ npm run test:published   # needs uv and Rust
 
 axe finds only a part of the possible problems. If something on the site does not work for you, please [open an issue](https://github.com/nullptrerror/nxf.ai/issues).
 
+## Publishing
+
+Cloudflare Pages builds each commit on `main` with `npm run build` and serves `dist/`. Three settings of the domain change pages on their way out, and tests on your own computer do not show that:
+
+- **Email Address Obfuscation** takes `pave-core@v1.2.3` for an email address. The [layout](src/layout.mjs) switches it off for the content with a comment.
+- **Bot fight mode** adds a script that the policy blocks. It is off.
+- **Bot Preference Sync** puts its own rules above those in `robots.txt`. It is off.
+
 ## Licence
 
 [MPL-2.0](LICENSE)
