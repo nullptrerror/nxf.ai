@@ -149,6 +149,7 @@ dialog output:not(:empty) { display: block; padding: 0 1.1rem 1.1rem; }
 @keyframes rise { from { opacity: 0; translate: 0 1rem; scale: .98; } }
 @keyframes draw { from { color: var(--ink); } 45% { color: var(--ink); } 55% { color: #14151a; } to { background-size: 100% 84%; } }
 @media (forced-colors: active) {
+  .night { color-scheme: inherit; }
   mark { background: Mark; color: MarkText; }
   .button { color: LinkText; }
   .choice [aria-pressed=true], .tabs::after, dialog li[aria-selected=true] { forced-color-adjust: none; background: Highlight; color: HighlightText; }

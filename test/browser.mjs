@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { availableParallelism } from 'node:os';
 import { after, before, describe, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { initSync, scan_pdf } from '@nxf/pave-core';
@@ -14,6 +15,8 @@ const require = createRequire(import.meta.url);
 const axe = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 initSync({ module: readFileSync(new URL('../node_modules/@nxf/pave-core/pave_wasm_bg.wasm', import.meta.url)) });
 
+/** Pages that are open at the same time in each browser. */
+const concurrency = Math.min(6, Math.max(2, Math.floor(availableParallelism() / 2)));
 const PATHS = ['/', '/guides/github-actions', '/guides/python', '/guides/javascript', '/guides/rust', '/privacy', '/wrong'];
 const LIGHT = { 'prefers-color-scheme': 'light' };
 const DARK = { 'prefers-color-scheme': 'dark' };
@@ -26,7 +29,11 @@ const watch = () => {
   window.frames_ = 0;
   window.shift_ = 0;
   const request = requestAnimationFrame;
-  window.requestAnimationFrame = (work) => request((now) => { window.frames_++; window.started_ ??= now; window.stopped_ = now; work(now); });
+  window.waiting_ = 0;
+  window.requestAnimationFrame = (work) => {
+    window.waiting_++;
+    return request((now) => { window.waiting_--; window.frames_++; window.started_ ??= now; window.stopped_ = now; work(now); });
+  };
   Clipboard.prototype.writeText = async (text) => { window.copied_ = text; };
   new PerformanceObserver((list) => { for (const { value } of list.getEntries()) window.shift_ += value; }).observe({ type: 'layout-shift', buffered: true });
 };
@@ -45,7 +52,7 @@ const said = () => document.querySelector('body > [role=status]').textContent;
 const WHITE = 'rgb(255, 255, 255)';
 const NIGHT = 'rgb(13, 14, 17)';
 
-export const suite = (minify, measure) => describe(minify ? 'published files' : 'readable files', { concurrency: 6 }, () => {
+export const suite = (minify, measure) => describe(minify ? 'published files' : 'readable files', { concurrency }, () => {
   let site;
   let chrome;
   let measured;
@@ -65,7 +72,7 @@ export const suite = (minify, measure) => describe(minify ? 'published files' : 
     } finally { await page.close(); }
   });
 
-  describe('accessibility', { concurrency: 6 }, () => {
+  describe('accessibility', { concurrency }, () => {
     const check = async (page) => {
       await page.run(axe);
       const problems = await page.run(async () => (await window.axe.run()).violations.flatMap(({ id, nodes }) => nodes.map(({ html, failureSummary }) => `${id}: ${html.slice(0, 150)} ${failureSummary}`)));
@@ -111,7 +118,7 @@ export const suite = (minify, measure) => describe(minify ? 'published files' : 
       await page.type('zzz');
       await check(page);
     });
-    for (const [name, media] of [['more contrast', { 'prefers-contrast': 'more' }], ['the colours of the system', { 'forced-colors': 'active' }]]) {
+    for (const [name, media] of [['more contrast', { 'prefers-contrast': 'more' }], ['the colours of a dark system', { 'forced-colors': 'active', ...DARK }], ['the colours of a light system', { 'forced-colors': 'active', ...LIGHT }]]) {
       visit(`no findings of axe with ${name}`, '/', { media: { ...media, ...CALM } }, async (page) => {
         await check(page);
         await page.click('#open-search');
@@ -147,7 +154,7 @@ export const suite = (minify, measure) => describe(minify ? 'published files' : 
     }
   });
 
-  describe('without JavaScript', { concurrency: 6 }, () => {
+  describe('without JavaScript', { concurrency }, () => {
     visit('all content is there, and nothing that needs a script', '/', { script: false }, async (page) => {
       // Scripts of the page are off, but the DevTools protocol can still read it.
       const { root } = await page.send('DOM.getDocument', { depth: -1 });
@@ -166,7 +173,7 @@ export const suite = (minify, measure) => describe(minify ? 'published files' : 
 
   // The same controls are on all pages, but in two different scripts.
   for (const path of ['/', '/guides/python']) {
-    describe(`controls of ${path}`, { concurrency: 6 }, () => {
+    describe(`controls of ${path}`, { concurrency }, () => {
       visit('the theme follows the system, until the visitor chooses one', path, { media: LIGHT }, async (page) => {
         const name = () => page.run(() => document.querySelector('#theme').ariaLabel);
         assert.deepEqual([await page.run(colour), await name()], [WHITE, 'Use dark colors']);
@@ -290,8 +297,8 @@ export const suite = (minify, measure) => describe(minify ? 'published files' : 
     });
   }
 
-  describe('dots', { concurrency: 3 }, () => {
-    const settled = (page) => page.until(async () => { const { frames_ } = window; await new Promise((resolve) => { setTimeout(resolve, 600); }); return frames_ > 0 && window.frames_ === frames_; });
+  describe('dots', { concurrency: Math.min(3, concurrency) }, () => {
+    const settled = (page) => page.until(() => window.frames_ > 0 && window.waiting_ === 0);
 
     visit('move into order, are read, and then cost nothing', '/', { media: LIGHT }, async (page) => {
       await settled(page);
@@ -329,8 +336,8 @@ export const suite = (minify, measure) => describe(minify ? 'published files' : 
       await sleep(100);
       assert.equal(await page.run(picture, 0), rest);
       await page.point('canvas', { at: [0.3, 0.3] });
+      await page.until((before) => document.querySelector('canvas').toDataURL() !== before, rest);
       await settled(page);
-      assert.notEqual(await page.run(picture, 0), rest);
       await page.point('h1');
       await page.until((before) => document.querySelector('canvas').toDataURL() !== before, await page.run(picture, 0));
       await settled(page);
@@ -372,7 +379,7 @@ export const suite = (minify, measure) => describe(minify ? 'published files' : 
     });
   });
 
-  describe('ways to use PAVE', { concurrency: 6 }, () => {
+  describe('ways to use PAVE', { concurrency }, () => {
     const tab = () => { const [on, ...more] = document.querySelectorAll('[role=tab][aria-selected=true]'); const panels = [...document.querySelectorAll('.tool')].filter((panel) => panel.checkVisibility()); return more.length || panels.length !== 1 || on.getAttribute('aria-controls') !== panels[0].id ? 'broken' : panels[0].id; };
 
     visit('the tabs work with the keyboard and the mouse, and remember the choice', '/', {}, async (page) => {
@@ -404,7 +411,7 @@ export const suite = (minify, measure) => describe(minify ? 'published files' : 
     }
   });
 
-  describe('speed', { concurrency: 6 }, () => {
+  describe('speed', { concurrency }, () => {
     for (const width of [390, 1280]) {
       visit(`nothing jumps while the page loads at ${width} pixels, and it needs no other file`, '/', { width }, async (page) => {
         await sleep(500);
