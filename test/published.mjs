@@ -7,6 +7,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { build as bundle } from 'esbuild';
 import { NODE, PAGE, PYTHON, RUST, WORKER } from '../src/pages/guides.mjs';
@@ -82,7 +83,14 @@ describe('published packages', { concurrency: true }, () => {
   });
 
   test('the numbers on this site are those of pave-core', async () => {
-    const source = async (path) => (await fetch(`https://raw.githubusercontent.com/nullptrerror/pave-core/v${VERSION}/${path}`)).text();
+    // GitHub limits how often its computers, which many people share, may ask for a file.
+    const source = async (path, attempts = 5) => {
+      const response = await fetch(`https://raw.githubusercontent.com/nullptrerror/pave-core/v${VERSION}/${path}`);
+      if (response.ok) return response.text();
+      assert.ok(attempts > 1, `${path}: status ${response.status}`);
+      await sleep(4000);
+      return source(path, attempts - 1);
+    };
     const [accuracy, speed] = await Promise.all([source('docs/accuracy.md'), source('crates/pave-wasm/README.md')]);
     const { rules, techniques } = ACCURACY;
     for (const { wrong, noticed, right, accepted } of [rules, techniques]) {
