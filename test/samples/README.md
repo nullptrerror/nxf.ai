@@ -1,0 +1,1 @@
+Two sample PDFs from [pave-lens](https://github.com/nullptrerror/pave-lens/tree/main/public/samples), where their origin and licence are documented. `open-day.pdf` has no findings, and `open-day-with-problems.pdf` has several.

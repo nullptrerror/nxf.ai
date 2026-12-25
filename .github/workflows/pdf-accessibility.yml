@@ -1,0 +1,15 @@
+name: PDF accessibility
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  pdfs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: nullptrerror/pave-core@v0.3.1
+        with:
+          files: |
+            test/samples/*.pdf
+            !test/samples/*-with-problems.pdf
+          standards: pdfua wcag

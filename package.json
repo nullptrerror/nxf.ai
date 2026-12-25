@@ -1,0 +1,23 @@
+{
+  "name": "nxf.ai",
+  "private": true,
+  "description": "The website nxf.ai: open source tools by NullPtrError",
+  "license": "MPL-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "start": "node tools/serve.mjs",
+    "social": "node tools/social.mjs",
+    "test": "node --test --experimental-test-coverage --test-coverage-include=src/** --test-coverage-include=tools/** --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 \"test/*.test.mjs\"",
+    "test:published": "node --test test/published.mjs"
+  },
+  "devDependencies": {
+    "@nxf/pave-core": "0.3.1",
+    "axe-core": "4.14.1",
+    "esbuild": "0.28.2",
+    "html-validate": "11.30.0"
+  }
+}
