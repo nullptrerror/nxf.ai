@@ -36,6 +36,11 @@ describe('pages', () => {
       }
     });
 
+    test(`${name} keeps Cloudflare from hiding a version such as pave-core@v1.2.3 as an email address`, () => {
+      const open = html.replace(/<!--email_off-->[\s\S]*?<!--\/email_off-->|<(script|style)\b[\s\S]*?<\/\1>/g, '');
+      assert.deepEqual(open.match(/[\w.-]+@[\w-]+\.[\w.]+/g), null);
+    });
+
     test(`${name} has all of its parts`, () => {
       assert.doesNotMatch(html, /SCRIPT:|>STYLE<|SIZE|undefined|\[object/);
       assert.equal(all(html, /<(h1)[ >]/g).length, 1);

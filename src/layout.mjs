@@ -18,7 +18,7 @@ export const table = (caption, head, rows) => {
 
 const MARK = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#14151a"/><g fill="none" stroke="#ffe04a" stroke-width="3" stroke-linecap="round"><circle cx="16" cy="16" r="8"/><path d="M8.5 23.5 23.5 8.5"/></g></svg>';
 
-/** The whole document. `STYLE`, `SCRIPT` and `SIZE` are filled in by the build. */
+/** The whole document. `STYLE`, `SCRIPT` and `SIZE` are filled in by the build. Cloudflare takes `pave-core@v1.2.3` for an email address and hides it, except between the `email_off` comments. */
 export const layout = ({ path, title, description, body, data = [], script = 'base' }) => {
   const url = ORIGIN + (path === '/' ? '/' : path);
   const nav = [['/#tools', 'Install'], ['/#guides', 'Guides'], ['/#accuracy', 'Accuracy'], ['/#projects', 'Projects']];
@@ -50,9 +50,9 @@ ${data.length ? `<script type="application/ld+json">${JSON.stringify({ '@context
 <div class="tools-row"><button type="button" id="open-search" aria-haspopup="dialog">Search <kbd>Ctrl K</kbd></button><button type="button" id="theme" aria-label="Change colors"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button></div>
 <nav aria-label="Main">${nav.map(([href, text]) => `<a href="${href}">${text}</a>`).join('')}<a href="https://github.com/nullptrerror">GitHub</a></nav>
 </div></header>
-<main id="main" tabindex="-1">
+<main id="main" tabindex="-1"><!--email_off-->
 ${body}
-</main>
+<!--/email_off--></main>
 <footer><div class="wrap"><p>Made by <a href="https://github.com/nullptrerror">NullPtrError</a>. <a href="${PAVE}">PDF checker</a>, <a href="${REPO}">its code</a>, <a href="${SOURCE}">code of this site</a>, <a href="/privacy">privacy</a></p><p class="soft">This page: SIZE</p></div></footer>
 <dialog id="search" aria-label="Search this site"><label for="query">Search pages, guides and commands</label><input id="query" type="text" role="combobox" aria-expanded="true" aria-controls="results" aria-autocomplete="list" autocomplete="off" spellcheck="false"><ul id="results" role="listbox" aria-label="Results"></ul><output></output></dialog>
 <script type="module">SCRIPT:${script}</script>
